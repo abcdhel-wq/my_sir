@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Master Barang - Kasir Toko OOP{% endblock %}
+
+{% block content %}
+<div class="sw-page-head d-flex flex-wrap justify-content-between align-items-end gap-3 sw-reveal" style="--stagger: 0;">
+    <div>
+        <div class="sw-eyebrow">
+            <span class="sw-eyebrow-dot"></span>
+            <span>02 / INVENTARIS PRODUK</span>
+        </div>
+        <h1 class="sw-title">Master Barang</h1>
+        <p class="sw-subtitle">Kelola katalog barang, harga beli, harga jual, dan ketersediaan stok.</p>
+    </div>
+    <div class="font-mono" style="font-size: 12px; color: var(--sw-muted);">
+        TOTAL SKU: <strong style="color: var(--sw-ink);">{{ barang|length }}</strong>
+    </div>
+</div>
+
+<div class="sw-card mb-4 sw-reveal" style="--stagger: 1;">
+    <div class="sw-card-head">
+        <h2 class="sw-card-title">{{ icon('plus', 15) }}<span>Tambah Barang Baru</span></h2>
+    </div>
+    <div class="sw-card-body">
+        <form action="{{ url_for('masterbarang') }}" method="post" class="row g-3">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-2">
+                <label class="sw-label">Kode Barang</label>
+                <input type="text" name="kode_barang" class="form-control sw-input font-mono" maxlength="15" required placeholder="BRG001">
+            </div>
+            <div class="col-md-3">
+                <label class="sw-label">Nama Barang</label>
+                <input type="text" name="nama" class="form-control sw-input" maxlength="100" required placeholder="Nama produk">
+            </div>
+            <div class="col-md-2">
+                <label class="sw-label">Merk</label>
+                <input type="text" name="merk" class="form-control sw-input" maxlength="100" value="" placeholder="Opsional">
+            </div>
+            <div class="col-md-2">
+                <label class="sw-label">Harga Beli (Rp)</label>
+                <input type="number" name="harga_beli" class="form-control sw-input sw-num" min="0" required>
+            </div>
+            <div class="col-md-2">
+                <label class="sw-label">Harga Jual (Rp)</label>
+                <input type="number" name="harga_jual" class="form-control sw-input sw-num" min="0" required>
+            </div>
+            <div class="col-md-1">
+                <label class="sw-label">Stok</label>
+                <input type="number" name="stok" class="form-control sw-input sw-num" min="0" value="0" required>
+            </div>
+            <div class="col-12 d-flex justify-content-end">
+                <button type="submit" class="sw-btn sw-btn-primary">
+                    {{ icon('plus', 15) }}<span>Simpan Barang</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="sw-card sw-reveal" style="--stagger: 2;">
+    <div class="sw-card-head flex-wrap">
+        <h2 class="sw-card-title">{{ icon('box', 15) }}<span>Daftar Barang</span></h2>
+        <div class="sw-search-box">
+            {{ icon('search', 14) }}
+            <input type="search" class="form-control sw-input" placeholder="Cari kode, nama, merk..." data-table-filter="tabelBarang">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="sw-table" id="tabelBarang">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kode</th>
+                    <th>Nama Barang</th>
+                    <th>Merk</th>
+                    <th class="text-end">Harga Beli</th>
+                    <th class="text-end">Harga Jual</th>
+                    <th class="text-end">Stok</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in barang %}
+                <tr data-search-row>
+                    <td class="sw-num" style="color: var(--sw-muted);">#{{ item.id }}</td>
+                    <td><span class="sw-code-pill">{{ item.kode_barang }}</span></td>
+                    <td class="fw-semibold">{{ item.nama }}</td>
+                    <td style="color: var(--sw-ink-2);">{{ item.merk or '-' }}</td>
+                    <td class="text-end sw-num">Rp {{ "{:,}".format(item.harga_beli) }}</td>
+                    <td class="text-end sw-num fw-semibold">Rp {{ "{:,}".format(item.harga_jual) }}</td>
+                    <td class="text-end">
+                        {% if item.stok <= 5 %}
+                            <span class="sw-badge sw-badge-warning sw-num">{{ item.stok }}</span>
+                        {% else %}
+                            <span class="sw-num fw-semibold">{{ item.stok }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="d-inline-flex gap-1">
+                            <button type="button" class="sw-btn sw-btn-outline sw-btn-sm" data-bs-toggle="modal" data-bs-target="#editBarang{{ item.id }}">
+                                {{ icon('edit', 13) }}<span>Ubah</span>
+                            </button>
+                            <form action="{{ url_for('hapus_barang', id_barang=item.id) }}" method="post" class="d-inline" onsubmit="return confirm('Hapus barang ini?');">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="sw-btn sw-btn-danger-outline sw-btn-sm">
+                                    {{ icon('trash', 13) }}<span>Hapus</span>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-5" style="color: var(--sw-muted);">Belum ada data barang.</td>
+                </tr>
+                {% endfor %}
+                <tr data-empty-filter style="display: none;">
+                    <td colspan="8" class="text-center py-4" style="color: var(--sw-muted);">Tidak ada barang yang cocok dengan pencarian.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% for item in barang %}
+<div class="modal fade" id="editBarang{{ item.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="{{ url_for('ubah_barang', id_barang=item.id) }}" method="post">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Ubah Barang #{{ item.id }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="sw-label">Kode Barang</label>
+                        <input type="text" name="kode_barang" class="form-control sw-input font-mono" maxlength="15" value="{{ item.kode_barang }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="sw-label">Nama Barang</label>
+                        <input type="text" name="nama" class="form-control sw-input" maxlength="100" value="{{ item.nama }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="sw-label">Merk</label>
+                        <input type="text" name="merk" class="form-control sw-input" maxlength="100" value="{{ item.merk }}">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label class="sw-label">Harga Beli</label>
+                            <input type="number" name="harga_beli" class="form-control sw-input sw-num" min="0" value="{{ item.harga_beli }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="sw-label">Harga Jual</label>
+                            <input type="number" name="harga_jual" class="form-control sw-input sw-num" min="0" value="{{ item.harga_jual }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="sw-label">Stok</label>
+                            <input type="number" name="stok" class="form-control sw-input sw-num" min="0" value="{{ item.stok }}" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sw-btn sw-btn-outline sw-btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="sw-btn sw-btn-primary sw-btn-sm">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

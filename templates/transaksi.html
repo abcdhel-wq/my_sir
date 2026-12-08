@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Transaksi {{ jenis|title }} - Kasir Toko OOP{% endblock %}
+
+{% block content %}
+<div class="sw-page-head d-flex flex-wrap justify-content-between align-items-end gap-3 sw-reveal" style="--stagger: 0;">
+    <div>
+        <div class="sw-eyebrow">
+            <span class="sw-eyebrow-dot"></span>
+            <span>{{ '05 / TRANSAKSI PENJUALAN' if jenis == 'penjualan' else '06 / TRANSAKSI PEMBELIAN' }}</span>
+        </div>
+        <h1 class="sw-title">Transaksi {{ jenis|title }}</h1>
+        <p class="sw-subtitle">
+            {{ 'Catat penjualan ke pelanggan, kurangi stok otomatis, dan cetak kwitansi PDF.' if jenis == 'penjualan' else 'Catat pengadaan barang dari supplier, tambah stok otomatis, dan cetak kwitansi PDF.' }}
+        </p>
+    </div>
+    {% if jenis == 'penjualan' %}
+    <a href="{{ url_for('laporan_penjualan') }}" class="sw-btn sw-btn-outline">
+        {{ icon('chart', 15) }}<span>Laporan Penjualan</span>
+    </a>
+    {% endif %}
+</div>
+
+{% if last_kwitansi %}
+<div class="sw-receipt-banner">
+    <div class="d-flex align-items-center gap-3">
+        {{ icon('receipt', 22) }}
+        <div>
+            <div class="font-mono text-uppercase" style="font-size: 10px; color: #a3a39e; letter-spacing: 0.1em;">KWITANSI SIAP CETAK</div>
+            <div class="fw-semibold">Transaksi {{ jenis|title }} #{{ last_kwitansi.id }} telah tercatat resmi.</div>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('kwitansi_pdf', jenis=jenis, transaksi_id=last_kwitansi.id) }}" target="_blank" class="sw-btn sw-btn-outline sw-btn-sm">
+            {{ icon('pdf', 14) }}<span>Pratinjau PDF</span>
+        </a>
+        <a href="{{ url_for('kwitansi_pdf', jenis=jenis, transaksi_id=last_kwitansi.id, download=1) }}" class="sw-btn sw-btn-accent sw-btn-sm">
+            {{ icon('download', 14) }}<span>Unduh Kwitansi</span>
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<div class="sw-card mb-4 sw-reveal" style="--stagger: 1;">
+    <div class="sw-card-head">
+        <h2 class="sw-card-title">
+            {{ icon('sale' if jenis == 'penjualan' else 'purchase', 15) }}
+            <span>Form {{ jenis|title }} Baru</span>
+        </h2>
+    </div>
+    <div class="sw-card-body">
+        <form action="{{ url_for('transaksi_page', jenis=jenis) }}" method="post" class="row g-3">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-4">
+                <label class="sw-label">{{ 'Pelanggan' if jenis == 'penjualan' else 'Supplier' }}</label>
+                <select name="orang_id" class="form-select sw-input" required>
+                    <option value="">-- Pilih {{ 'Pelanggan' if jenis == 'penjualan' else 'Supplier' }} --</option>
+                    {% for o in orang %}
+                        <option value="{{ o.id }}">{{ o.nama }}{% if o.telepon %} ({{ o.telepon }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="sw-label">Barang</label>
+                <select name="barang_id" id="barangSelect" class="form-select sw-input" required>
+                    <option value="">-- Pilih Barang --</option>
+                    {% for b in barang %}
+                        {% set harga = b.harga_jual if jenis == 'penjualan' else b.harga_beli %}
+                        <option value="{{ b.id }}" data-harga="{{ harga }}">
+                            {{ b.kode_barang }} - {{ b.nama }} (Rp {{ "{:,}".format(harga) }} | Stok: {{ b.stok }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="sw-label">Jumlah</label>
+                <input type="number" name="jumlah" id="jumlahInput" class="form-control sw-input sw-num" min="1" value="1" required>
+            </div>
+            <div class="col-md-2">
+                <label class="sw-label">Bayar (Rp)</label>
+                <input type="number" name="bayar" id="bayarInput" class="form-control sw-input sw-num" min="0" required>
+            </div>
+
+            <div class="col-12 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-3" style="border-color: var(--sw-border) !important;">
+                <div class="d-flex flex-wrap gap-4 align-items-center">
+                    <div>
+                        <span class="font-mono text-uppercase d-block" style="font-size: 10px; color: var(--sw-muted); letter-spacing: 0.08em;">Estimasi Total</span>
+                        <strong id="estimasiTotal" class="sw-num fs-5">Rp 0</strong>
+                    </div>
+                    <div>
+                        <span class="font-mono text-uppercase d-block" style="font-size: 10px; color: var(--sw-muted); letter-spacing: 0.08em;">Estimasi Kembalian</span>
+                        <strong id="estimasiKembalian" class="sw-num fs-5" style="color: var(--sw-success);">Rp 0</strong>
+                    </div>
+                </div>
+                <button type="submit" class="sw-btn sw-btn-primary">
+                    {{ icon('check', 15) }}<span>Proses {{ jenis|title }}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="sw-card sw-reveal" style="--stagger: 2;">
+    <div class="sw-card-head flex-wrap">
+        <h2 class="sw-card-title">{{ icon('receipt', 15) }}<span>Riwayat {{ jenis|title }}</span></h2>
+        <div class="sw-search-box">
+            {{ icon('search', 14) }}
+            <input type="search" class="form-control sw-input" placeholder="Cari barang atau pihak..." data-table-filter="tabelTransaksi">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="sw-table" id="tabelTransaksi">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tanggal</th>
+                    <th>{{ 'Pelanggan' if jenis == 'penjualan' else 'Supplier' }}</th>
+                    <th>Barang</th>
+                    <th class="text-end">Jumlah</th>
+                    <th class="text-end">Harga Satuan</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">Bayar</th>
+                    <th class="text-end">Kembalian</th>
+                    <th class="text-center">Kwitansi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in riwayat %}
+                <tr data-search-row>
+                    <td class="sw-num" style="color: var(--sw-muted);">#{{ r.id }}</td>
+                    <td class="sw-num" style="color: var(--sw-ink-2);">{{ r.tanggal }}</td>
+                    <td class="fw-medium">{{ r.nama_orang }}</td>
+                    <td>
+                        <span class="sw-code-pill me-1">{{ r.kode_barang }}</span>
+                        <span>{{ r.nama_barang }}</span>
+                    </td>
+                    <td class="text-end sw-num">{{ r.jumlah }}</td>
+                    <td class="text-end sw-num">Rp {{ "{:,}".format(r.harga_satuan) }}</td>
+                    <td class="text-end sw-num fw-semibold">Rp {{ "{:,}".format(r.total) }}</td>
+                    <td class="text-end sw-num">Rp {{ "{:,}".format(r.bayar) }}</td>
+                    <td class="text-end sw-num">Rp {{ "{:,}".format(r.kembalian) }}</td>
+                    <td class="text-center">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{{ url_for('kwitansi_pdf', jenis=jenis, transaksi_id=r.id) }}" target="_blank" class="sw-btn sw-btn-outline sw-btn-sm" title="Lihat Kwitansi PDF">
+                                {{ icon('pdf', 13) }}<span>PDF</span>
+                            </a>
+                            <a href="{{ url_for('kwitansi_pdf', jenis=jenis, transaksi_id=r.id, download=1) }}" class="sw-btn sw-btn-primary sw-btn-sm" title="Unduh Kwitansi PDF">
+                                {{ icon('download', 13) }}
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-center py-5" style="color: var(--sw-muted);">Belum ada riwayat {{ jenis }}.</td>
+                </tr>
+                {% endfor %}
+                <tr data-empty-filter style="display: none;">
+                    <td colspan="10" class="text-center py-4" style="color: var(--sw-muted);">Tidak ada transaksi yang cocok dengan pencarian.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const barangSelect = document.getElementById('barangSelect');
+    const jumlahInput = document.getElementById('jumlahInput');
+    const bayarInput = document.getElementById('bayarInput');
+    const estimasiTotal = document.getElementById('estimasiTotal');
+    const estimasiKembalian = document.getElementById('estimasiKembalian');
+
+    function formatRp(angka) {
+        return 'Rp ' + Number(angka).toLocaleString('en-US');
+    }
+
+    function pulseEl(el) {
+        el.classList.remove('sw-pulse');
+        void el.offsetWidth;
+        el.classList.add('sw-pulse');
+    }
+
+    function hitungEstimasi() {
+        const opt = barangSelect.options[barangSelect.selectedIndex];
+        const harga = Number(opt?.dataset?.harga || 0);
+        const jumlah = Number(jumlahInput.value || 0);
+        const bayar = Number(bayarInput.value || 0);
+        const total = harga * jumlah;
+        const kembalian = Math.max(0, bayar - total);
+        estimasiTotal.textContent = formatRp(total);
+        estimasiKembalian.textContent = formatRp(kembalian);
+        pulseEl(estimasiTotal);
+    }
+
+    barangSelect.addEventListener('change', hitungEstimasi);
+    jumlahInput.addEventListener('input', hitungEstimasi);
+    bayarInput.addEventListener('input', hitungEstimasi);
+</script>
+{% endblock %}

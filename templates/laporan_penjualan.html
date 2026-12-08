@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Laporan Penjualan - Kasir Toko OOP{% endblock %}
+
+{% block content %}
+<div class="sw-page-head d-flex flex-wrap justify-content-between align-items-end gap-3 sw-reveal" style="--stagger: 0;">
+    <div>
+        <div class="sw-eyebrow">
+            <span class="sw-eyebrow-dot"></span>
+            <span>07 / ANALISIS &amp; PELAPORAN</span>
+        </div>
+        <h1 class="sw-title">Laporan Penjualan</h1>
+        <p class="sw-subtitle">
+            Rekapitulasi penjualan periode <strong>{{ laporan.label_periode }}</strong> ({{ periode|title }}) siap ekspor PDF.
+        </p>
+    </div>
+
+    {% set pdf_params = {'periode': periode, 'tanggal': tanggal_val, 'bulan': bulan_val, 'tahun': tahun_val} %}
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('laporan_penjualan_pdf', periode=periode, tanggal=tanggal_val, bulan=bulan_val, tahun=tahun_val, download=0) }}" target="_blank" class="sw-btn sw-btn-outline">
+            {{ icon('pdf', 15) }}<span>Pratinjau PDF</span>
+        </a>
+        <a href="{{ url_for('laporan_penjualan_pdf', periode=periode, tanggal=tanggal_val, bulan=bulan_val, tahun=tahun_val, download=1) }}" class="sw-btn sw-btn-accent">
+            {{ icon('download', 15) }}<span>Unduh Laporan PDF</span>
+        </a>
+    </div>
+</div>
+
+<div class="sw-card mb-4 sw-reveal" style="--stagger: 1;">
+    <div class="sw-card-body">
+        <form action="{{ url_for('laporan_penjualan') }}" method="get" class="row g-3 align-items-end">
+            <div class="col-lg-5">
+                <label class="sw-label">Mode Periode</label>
+                <div class="sw-segmented w-100 justify-content-between">
+                    <a href="{{ url_for('laporan_penjualan', periode='harian', tanggal=tanggal_val) }}" class="sw-seg-item flex-fill text-center {% if periode == 'harian' %}is-active{% endif %}">Harian</a>
+                    <a href="{{ url_for('laporan_penjualan', periode='bulanan', bulan=bulan_val) }}" class="sw-seg-item flex-fill text-center {% if periode == 'bulanan' %}is-active{% endif %}">Bulanan</a>
+                    <a href="{{ url_for('laporan_penjualan', periode='tahunan', tahun=tahun_val) }}" class="sw-seg-item flex-fill text-center {% if periode == 'tahunan' %}is-active{% endif %}">Tahunan</a>
+                </div>
+                <input type="hidden" name="periode" value="{{ periode }}">
+            </div>
+
+            <div class="col-lg-4 col-md-8">
+                {% if periode == 'harian' %}
+                    <label for="filterTanggal" class="sw-label">Pilih Tanggal</label>
+                    <input type="date" id="filterTanggal" name="tanggal" value="{{ tanggal_val }}" class="form-control sw-input sw-num" required>
+                {% elif periode == 'bulanan' %}
+                    <label for="filterBulan" class="sw-label">Pilih Bulan</label>
+                    <input type="month" id="filterBulan" name="bulan" value="{{ bulan_val }}" class="form-control sw-input sw-num" required>
+                {% else %}
+                    <label for="filterTahun" class="sw-label">Masukkan Tahun</label>
+                    <input type="number" id="filterTahun" name="tahun" value="{{ tahun_val }}" min="2000" max="2100" class="form-control sw-input sw-num" required>
+                {% endif %}
+            </div>
+
+            <div class="col-lg-3 col-md-4 d-grid">
+                <button type="submit" class="sw-btn sw-btn-primary">
+                    {{ icon('calendar', 15) }}<span>Tampilkan Laporan</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6 sw-reveal" style="--stagger: 2;">
+        <div class="sw-kpi sw-kpi-accent-ink">
+            <div class="sw-kpi-top">
+                <span class="sw-kpi-label">Total Transaksi</span>
+                <span class="sw-kpi-icon">{{ icon('receipt', 16) }}</span>
+            </div>
+            <div class="sw-kpi-val">{{ laporan.jumlah_transaksi }}</div>
+            <div class="sw-kpi-foot">Periode {{ laporan.label_periode }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 sw-reveal" style="--stagger: 3;">
+        <div class="sw-kpi sw-kpi-accent-blue">
+            <div class="sw-kpi-top">
+                <span class="sw-kpi-label">Unit Terjual</span>
+                <span class="sw-kpi-icon">{{ icon('box', 16) }}</span>
+            </div>
+            <div class="sw-kpi-val">{{ laporan.total_item }}</div>
+            <div class="sw-kpi-foot">Akumulasi kuantitas barang</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 sw-reveal" style="--stagger: 4;">
+        <div class="sw-kpi sw-kpi-accent-red">
+            <div class="sw-kpi-top">
+                <span class="sw-kpi-label">Omzet Penjualan</span>
+                <span class="sw-kpi-icon">{{ icon('sale', 16) }}</span>
+            </div>
+            <div class="sw-kpi-val">Rp {{ "{:,}".format(laporan.total_omzet) }}</div>
+            <div class="sw-kpi-foot">Modal pokok: Rp {{ "{:,}".format(laporan.total_modal) }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 sw-reveal" style="--stagger: 5;">
+        <div class="sw-kpi sw-kpi-accent-green">
+            <div class="sw-kpi-top">
+                <span class="sw-kpi-label">Estimasi Laba Kotor</span>
+                <span class="sw-kpi-icon">{{ icon('chart', 16) }}</span>
+            </div>
+            <div class="sw-kpi-val" style="color: var(--sw-success);">Rp {{ "{:,}".format(laporan.estimasi_laba) }}</div>
+            <div class="sw-kpi-foot">Selisih harga jual &amp; beli</div>
+        </div>
+    </div>
+</div>
+
+<div class="sw-card sw-reveal" style="--stagger: 6;">
+    <div class="sw-card-head flex-wrap">
+        <h2 class="sw-card-title">{{ icon('chart', 15) }}<span>Rincian Transaksi Penjualan</span></h2>
+        <div class="sw-search-box">
+            {{ icon('search', 14) }}
+            <input type="search" class="form-control sw-input" placeholder="Filter pelanggan atau barang..." data-table-filter="tabelLaporan">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="sw-table" id="tabelLaporan">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tanggal</th>
+                    <th>Barang</th>
+                    <th>Pelanggan</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Harga</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">Laba</th>
+                    <th class="text-center">Kwitansi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in laporan.rows %}
+                <tr data-search-row>
+                    <td class="sw-num" style="color: var(--sw-muted);">#{{ r.id }}</td>
+                    <td class="sw-num" style="color: var(--sw-ink-2);">{{ r.tanggal }}</td>
+                    <td>
+                        <span class="sw-code-pill me-1">{{ r.kode_barang }}</span>
+                        <span class="fw-medium">{{ r.nama_barang }}</span>
+                    </td>
+                    <td>{{ r.nama_pelanggan }}</td>
+                    <td class="text-end sw-num">{{ r.jumlah }}</td>
+                    <td class="text-end sw-num">Rp {{ "{:,}".format(r.harga_satuan) }}</td>
+                    <td class="text-end sw-num fw-semibold">Rp {{ "{:,}".format(r.total) }}</td>
+                    <td class="text-end sw-num" style="color: var(--sw-success);">Rp {{ "{:,}".format(r.laba) }}</td>
+                    <td class="text-center">
+                        <a href="{{ url_for('kwitansi_pdf', jenis='penjualan', transaksi_id=r.id) }}" target="_blank" class="sw-btn sw-btn-outline sw-btn-sm">
+                            {{ icon('pdf', 13) }}<span>PDF</span>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-5" style="color: var(--sw-muted);">
+                        Tidak ada transaksi penjualan tercatat untuk periode <strong>{{ laporan.label_periode }}</strong>.
+                    </td>
+                </tr>
+                {% endfor %}
+                <tr data-empty-filter style="display: none;">
+                    <td colspan="9" class="text-center py-4" style="color: var(--sw-muted);">Tidak ada data laporan yang cocok dengan filter.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block title %}Master {{ label|title }} - Kasir Toko OOP{% endblock %}
+
+{% block content %}
+<div class="sw-page-head d-flex flex-wrap justify-content-between align-items-end gap-3 sw-reveal" style="--stagger: 0;">
+    <div>
+        <div class="sw-eyebrow">
+            <span class="sw-eyebrow-dot"></span>
+            <span>{{ '03 / DIREKTORI PELANGGAN' if label == 'pelanggan' else '04 / DIREKTORI SUPPLIER' }}</span>
+        </div>
+        <h1 class="sw-title">Master {{ label|title }}</h1>
+        <p class="sw-subtitle">Kelola data kontak {{ label }} untuk kelancaran pencatatan transaksi dan kwitansi.</p>
+    </div>
+    <div class="font-mono" style="font-size: 12px; color: var(--sw-muted);">
+        TOTAL {{ label|upper }}: <strong style="color: var(--sw-ink);">{{ data|length }}</strong>
+    </div>
+</div>
+
+<div class="sw-card mb-4 sw-reveal" style="--stagger: 1;">
+    <div class="sw-card-head">
+        <h2 class="sw-card-title">{{ icon('plus', 15) }}<span>Tambah {{ label|title }}</span></h2>
+    </div>
+    <div class="sw-card-body">
+        <form action="{{ url_for('master' + label) }}" method="post" class="row g-3">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-4">
+                <label class="sw-label">Nama {{ label|title }}</label>
+                <input type="text" name="nama" class="form-control sw-input" maxlength="100" required placeholder="Nama lengkap / perusahaan">
+            </div>
+            <div class="col-md-3">
+                <label class="sw-label">Telepon</label>
+                <input type="text" name="telepon" class="form-control sw-input font-mono" maxlength="25" placeholder="08xxxxxxxxxx">
+            </div>
+            <div class="col-md-5">
+                <label class="sw-label">Alamat</label>
+                <input type="text" name="alamat" class="form-control sw-input" maxlength="255" placeholder="Alamat lengkap">
+            </div>
+            <div class="col-12 d-flex justify-content-end">
+                <button type="submit" class="sw-btn sw-btn-primary">
+                    {{ icon('plus', 15) }}<span>Simpan {{ label|title }}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="sw-card sw-reveal" style="--stagger: 2;">
+    <div class="sw-card-head flex-wrap">
+        <h2 class="sw-card-title">
+            {{ icon('users' if label == 'pelanggan' else 'truck', 15) }}
+            <span>Daftar {{ label|title }}</span>
+        </h2>
+        <div class="sw-search-box">
+            {{ icon('search', 14) }}
+            <input type="search" class="form-control sw-input" placeholder="Cari nama, telepon, alamat..." data-table-filter="tabelKontak">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="sw-table" id="tabelKontak">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nama</th>
+                    <th>Telepon</th>
+                    <th>Alamat</th>
+                    <th class="text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in data %}
+                <tr data-search-row>
+                    <td class="sw-num" style="color: var(--sw-muted);">#{{ item.id }}</td>
+                    <td class="fw-semibold">{{ item.nama }}</td>
+                    <td class="sw-num" style="color: var(--sw-ink-2);">{{ item.telepon or '-' }}</td>
+                    <td style="color: var(--sw-ink-2);">{{ item.alamat or '-' }}</td>
+                    <td class="text-center">
+                        <div class="d-inline-flex gap-1">
+                            <button type="button" class="sw-btn sw-btn-outline sw-btn-sm" data-bs-toggle="modal" data-bs-target="#editKontak{{ item.id }}">
+                                {{ icon('edit', 13) }}<span>Ubah</span>
+                            </button>
+                            <form action="{{ url_for('hapus_kontak', jenis=label, id_kontak=item.id) }}" method="post" class="d-inline" onsubmit="return confirm('Hapus {{ label }} ini?');">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="sw-btn sw-btn-danger-outline sw-btn-sm">
+                                    {{ icon('trash', 13) }}<span>Hapus</span>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5" style="color: var(--sw-muted);">Belum ada data {{ label }}.</td>
+                </tr>
+                {% endfor %}
+                <tr data-empty-filter style="display: none;">
+                    <td colspan="5" class="text-center py-4" style="color: var(--sw-muted);">Tidak ada {{ label }} yang cocok dengan pencarian.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% for item in data %}
+<div class="modal fade" id="editKontak{{ item.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="{{ url_for('ubah_kontak', jenis=label, id_kontak=item.id) }}" method="post">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Ubah {{ label|title }} #{{ item.id }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="sw-label">Nama</label>
+                        <input type="text" name="nama" class="form-control sw-input" maxlength="100" value="{{ item.nama }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="sw-label">Telepon</label>
+                        <input type="text" name="telepon" class="form-control sw-input font-mono" maxlength="25" value="{{ item.telepon }}">
+                    </div>
+                    <div class="mb-2">
+                        <label class="sw-label">Alamat</label>
+                        <input type="text" name="alamat" class="form-control sw-input" maxlength="255" value="{{ item.alamat }}">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sw-btn sw-btn-outline sw-btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="sw-btn sw-btn-primary sw-btn-sm">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
